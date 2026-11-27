@@ -1,0 +1,582 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Cartibnea</title>
+<style>
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body {
+  background: #000000;
+  color: #e7e9ea;
+  font-family: Segoe UI, Roboto, Helvetica, Arial, sans-serif;
+  display: flex;
+  justify-content: center;
+  min-height: 100vh;
+  padding: 20px 0;
+}
+.app {
+  width: 100%;
+  max-width: 600px;
+  background: #000;
+}
+.tabs {
+  display: flex;
+  border-bottom: 1px solid #2f3336;
+  margin-bottom: 16px;
+}
+.tab {
+  flex: 1;
+  padding: 14px 0;
+  text-align: center;
+  color: #71767b;
+  font-weight: 700;
+  cursor: pointer;
+  border-bottom: 2px solid transparent;
+}
+.tab.active {
+  color: #e7e9ea;
+  border-bottom-color: #1d9bf0;
+}
+.page { display: none; }
+.page.active { display: block; }
+.card {
+  background: #16181c;
+  border-radius: 16px;
+  padding: 16px;
+  margin-bottom: 12px;
+  border: 1px solid #2f3336;
+}
+.btn {
+  background: #1d9bf0;
+  color: #fff;
+  border: none;
+  border-radius: 9999px;
+  padding: 8px 16px;
+  font-weight: 700;
+  cursor: pointer;
+  font-size: 15px;
+}
+.btn:disabled { opacity: 0.5; cursor: not-allowed; }
+.btn-sec {
+  background: transparent;
+  color: #e7e9ea;
+  border: 1px solid #2f3336;
+  border-radius: 9999px;
+  padding: 6px 12px;
+  font-weight: 700;
+  cursor: pointer;
+}
+input[type="text"], input[type="file"] {
+  width: 100%;
+  background: #000;
+  border: 1px solid #2f3336;
+  color: #e7e9ea;
+  border-radius: 8px;
+  padding: 10px;
+  margin: 8px 0;
+}
+label { color: #71767b; font-size: 13px; display: block; margin-top: 8px; }
+.preview-wrap {
+  position: relative;
+  background: #000;
+  border-radius: 12px;
+  overflow: hidden;
+  margin: 12px 0;
+  min-height: 200px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.watermark {
+  position: absolute;
+  cursor: move;
+  user-select: none;
+  pointer-events: auto;
+}
+.pos-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 6px;
+  margin: 8px 0;
+}
+.pos-btn {
+  background: #000;
+  border: 1px solid #2f3336;
+  color: #e7e9ea;
+  border-radius: 8px;
+  padding: 8px 4px;
+  font-size: 12px;
+  cursor: pointer;
+}
+.pos-btn.active { border-color: #1d9bf0; color: #1d9bf0; }
+.templates {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin: 8px 0;
+}
+.tpl {
+  width: 80px;
+  height: 50px;
+  object-fit: contain;
+  background: #000;
+  border: 2px solid #2f3336;
+  border-radius: 8px;
+  cursor: pointer;
+}
+.tpl.selected { border-color: #1d9bf0; }
+.tpl-item { position: relative; }
+.tpl-del {
+  position: absolute;
+  top: -6px;
+  right: -6px;
+  background: #f4212e;
+  color: #fff;
+  border: none;
+  border-radius: 50%;
+  width: 18px;
+  height: 18px;
+  font-size: 12px;
+  cursor: pointer;
+  display: none;
+}
+.tpl-item:hover .tpl-del { display: block; }
+.status { color: #71767b; font-size: 13px; margin-top: 8px; }
+.quality-list { margin: 8px 0; }
+.quality-item {
+  padding: 8px;
+  border: 1px solid #2f3336;
+  border-radius: 8px;
+  margin: 4px 0;
+  cursor: pointer;
+}
+.quality-item:hover { background: #1e2126; }
+</style>
+</head>
+<body>
+<div class="app">
+  <div class="tabs">
+    <div class="tab active" data-page="marca">Marca</div>
+    <div class="tab" data-page="bajar">Bajar video</div>
+  </div>
+
+  <div id="marca" class="page active">
+    <div class="card">
+      <label>Plantillas de marca</label>
+      <div id="templates" class="templates"></div>
+      <div style="display:flex;gap:8px;margin-top:8px;">
+        <button class="btn-sec" id="pasteTpl">Pegar marca</button>
+        <label class="btn-sec" style="margin:0;">
+          Elegir archivo
+          <input type="file" id="fileTpl" accept="image/*" style="display:none;">
+        </label>
+      </div>
+      <input type="text" id="tplName" placeholder="Nombre de la plantilla (opcional)">
+    </div>
+
+    <div class="card">
+      <label>Pieza</label>
+      <div style="display:flex;gap:8px;">
+        <button class="btn-sec" id="pastePiece">Pegar imagen</button>
+        <label class="btn-sec" style="margin:0;">
+          Imagen
+          <input type="file" id="fileImg" accept="image/*" style="display:none;">
+        </label>
+        <label class="btn-sec" style="margin:0;">
+          Video
+          <input type="file" id="fileVid" accept="video/mp4,video/webm" style="display:none;">
+        </label>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="preview-wrap" id="previewWrap">
+        <div style="color:#71767b;">Sin pieza</div>
+      </div>
+      <label>Posición</label>
+      <div class="pos-grid" id="posGrid"></div>
+      <label>Tamaño <span id="sizeVal">30</span>%</label>
+      <input type="range" id="size" min="5" max="80" value="30" style="width:100%;">
+      <div style="margin-top:12px;">
+        <button class="btn" id="downloadBtn" disabled>Bajar con marca</button>
+      </div>
+      <div class="status" id="status"></div>
+    </div>
+  </div>
+
+  <div id="bajar" class="page">
+    <div class="card">
+      <label>URL del video</label>
+      <input type="text" id="videoUrl" placeholder="Pega enlace de X, YouTube, TikTok, Instagram, Facebook o directo">
+      <button class="btn" id="fetchBtn" style="margin-top:8px;width:100%;">Buscar video</button>
+      <div id="qualities" class="quality-list"></div>
+      <div class="status" id="dlStatus"></div>
+    </div>
+  </div>
+</div>
+
+<script>
+const STORAGE_KEY = 'cartibnea_templates';
+const DEFAULT_TPLS = [
+  { id: 'tpl1', name: 'Marca 1', src: 'data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" width="200" height="60"><rect width="200" height="60" fill="%2316181c"/><text x="100" y="38" font-family="Segoe UI" font-size="20" fill="%231d9bf0" text-anchor="middle" font-weight="700">Marca 1</text></svg>', locked: true },
+  { id: 'tpl2', name: 'Marca 2', src: 'data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" width="200" height="60"><rect width="200" height="60" fill="%2316181c"/><text x="100" y="38" font-family="Segoe UI" font-size="20" fill="%23e7e9ea" text-anchor="middle" font-weight="700">Marca 2</text></svg>', locked: true }
+];
+
+let templates = [];
+let selectedTpl = null;
+let piece = null;
+let wmPos = { x: 0.5, y: 0.9 };
+let wmSize = 30;
+let dragging = false;
+let dragOffset = {x:0, y:0};
+
+function loadTemplates() {
+  const saved = JSON.parse(localStorage.getItem(STORAGE_KEY) || '[]');
+  templates = [...DEFAULT_TPLS, ...saved];
+  renderTemplates();
+  selectTpl(templates[0]);
+}
+
+function saveCustom() {
+  const custom = templates.filter(t => !t.locked).map(t => ({ id: t.id, name: t.name, src: t.src }));
+  localStorage.setItem(STORAGE_KEY, JSON.stringify(custom));
+}
+
+function renderTemplates() {
+  const cont = document.getElementById('templates');
+  cont.innerHTML = '';
+  templates.forEach(t => {
+    const wrap = document.createElement('div');
+    wrap.className = 'tpl-item';
+    const img = document.createElement('img');
+    img.src = t.src;
+    img.className = 'tpl' + (selectedTpl?.id === t.id ? ' selected' : '');
+    img.onclick = () => selectTpl(t);
+    wrap.appendChild(img);
+    if (!t.locked) {
+      const del = document.createElement('button');
+      del.className = 'tpl-del';
+      del.textContent = '×';
+      del.onclick = (e) => { e.stopPropagation(); deleteTpl(t.id); };
+      wrap.appendChild(del);
+    }
+    cont.appendChild(wrap);
+  });
+}
+
+function selectTpl(t) {
+  selectedTpl = t;
+  renderTemplates();
+  updatePreview();
+}
+
+function deleteTpl(id) {
+  templates = templates.filter(t => t.id !== id);
+  if (selectedTpl?.id === id) selectTpl(templates[0]);
+  saveCustom();
+  renderTemplates();
+}
+
+async function addTemplate(src, name) {
+  const id = 'c' + Date.now();
+  templates.push({ id, name: name || 'Marca', src, locked: false });
+  saveCustom();
+  selectTpl(templates[templates.length - 1]);
+}
+
+document.getElementById('pasteTpl').onclick = async () => {
+  try {
+    const items = await navigator.clipboard.read();
+    for (const item of items) {
+      for (const type of item.types) {
+        if (type.startsWith('image/')) {
+          const blob = await item.getType(type);
+          const src = URL.createObjectURL(blob);
+          const name = document.getElementById('tplName').value || 'Pegada';
+          addTemplate(src, name);
+          return;
+        }
+      }
+    }
+  } catch (e) { alert('No se pudo pegar. Usa el botón de archivo.'); }
+};
+
+document.getElementById('fileTpl').onchange = (e) => {
+  const f = e.target.files[0];
+  if (!f) return;
+  const src = URL.createObjectURL(f);
+  const name = document.getElementById('tplName').value || f.name;
+  addTemplate(src, name);
+};
+
+const positions = [
+  {id:'tl', label:'↖', x:0.05, y:0.05},
+  {id:'tc', label:'↑', x:0.5, y:0.05},
+  {id:'tr', label:'↗', x:0.95, y:0.05},
+  {id:'ml', label:'←', x:0.05, y:0.5},
+  {id:'mc', label:'·', x:0.5, y:0.5},
+  {id:'mr', label:'→', x:0.95, y:0.5},
+  {id:'bl', label:'↙', x:0.05, y:0.95},
+  {id:'bc', label:'↓', x:0.5, y:0.9},
+  {id:'br', label:'↘', x:0.95, y:0.95}
+];
+
+function initPos() {
+  const g = document.getElementById('posGrid');
+  positions.forEach(p => {
+    const b = document.createElement('button');
+    b.className = 'pos-btn';
+    b.textContent = p.label;
+    b.onclick = () => { wmPos = {x:p.x, y:p.y}; updatePreview(); };
+    g.appendChild(b);
+  });
+}
+
+document.getElementById('size').oninput = (e) => {
+  wmSize = +e.target.value;
+  document.getElementById('sizeVal').textContent = wmSize;
+  updatePreview();
+};
+
+document.getElementById('pastePiece').onclick = async () => {
+  try {
+    const items = await navigator.clipboard.read();
+    for (const item of items) {
+      for (const type of item.types) {
+        if (type.startsWith('image/')) {
+          const blob = await item.getType(type);
+          loadImage(URL.createObjectURL(blob));
+          return;
+        }
+      }
+    }
+  } catch (e) { alert('Pega una imagen o usa el botón.'); }
+};
+
+document.getElementById('fileImg').onchange = (e) => {
+  const f = e.target.files[0];
+  if (f) loadImage(URL.createObjectURL(f));
+};
+
+document.getElementById('fileVid').onchange = (e) => {
+  const f = e.target.files[0];
+  if (f) loadVideo(URL.createObjectURL(f), f.name);
+};
+
+function loadImage(src) {
+  const img = new Image();
+  img.onload = () => {
+    piece = { type: 'image', el: img };
+    showPreview();
+  };
+  img.src = src;
+}
+
+function loadVideo(src, name) {
+  const vid = document.createElement('video');
+  vid.src = src;
+  vid.muted = true;
+  vid.loop = true;
+  vid.playsInline = true;
+  vid.onloadeddata = () => {
+    piece = { type: 'video', el: vid, name };
+    showPreview();
+    vid.play();
+  };
+}
+
+function showPreview() {
+  const wrap = document.getElementById('previewWrap');
+  wrap.innerHTML = '';
+  if (!piece) return;
+  if (piece.type === 'image') {
+    const img = piece.el;
+    img.style.maxWidth = '100%';
+    img.style.maxHeight = '480px';
+    wrap.appendChild(img);
+  } else {
+    const vid = piece.el;
+    vid.style.maxWidth = '100%';
+    vid.style.maxHeight = '480px';
+    wrap.appendChild(vid);
+  }
+  updatePreview();
+  document.getElementById('downloadBtn').disabled = false;
+}
+
+function updatePreview() {
+  if (!piece || !selectedTpl) return;
+  const old = document.querySelector('.watermark');
+  if (old) old.remove();
+  const wrap = document.getElementById('previewWrap');
+  const wm = document.createElement('img');
+  wm.src = selectedTpl.src;
+  wm.className = 'watermark';
+  const size = wmSize / 100;
+  wm.style.width = (wrap.clientWidth * size) + 'px';
+  wm.style.position = 'absolute';
+  wm.style.left = (wmPos.x * 100) + '%';
+  wm.style.top = (wmPos.y * 100) + '%';
+  wm.style.transform = 'translate(-50%, -50%)';
+  wm.ondragstart = () => false;
+  wm.onmousedown = startDrag;
+  wrap.appendChild(wm);
+}
+
+function startDrag(e) {
+  dragging = true;
+  const wm = e.target;
+  const rect = wm.getBoundingClientRect();
+  dragOffset.x = e.clientX - rect.left - rect.width/2;
+  dragOffset.y = e.clientY - rect.top - rect.height/2;
+  e.preventDefault();
+}
+
+document.addEventListener('mousemove', (e) => {
+  if (!dragging) return;
+  const wrap = document.getElementById('previewWrap');
+  const rect = wrap.getBoundingClientRect();
+  let x = (e.clientX - rect.left - dragOffset.x) / rect.width;
+  let y = (e.clientY - rect.top - dragOffset.y) / rect.height;
+  x = Math.max(0.05, Math.min(0.95, x));
+  y = Math.max(0.05, Math.min(0.95, y));
+  wmPos = {x, y};
+  updatePreview();
+});
+
+document.addEventListener('mouseup', () => { dragging = false; });
+
+document.getElementById('downloadBtn').onclick = async () => {
+  if (!piece || !selectedTpl) return;
+  const status = document.getElementById('status');
+  status.textContent = 'Procesando...';
+  if (piece.type === 'image') {
+    await watermarkImage();
+  } else {
+    await watermarkVideo();
+  }
+  status.textContent = 'Listo';
+};
+
+async function watermarkImage() {
+  const img = piece.el;
+  const canvas = document.createElement('canvas');
+  canvas.width = img.naturalWidth;
+  canvas.height = img.naturalHeight;
+  const ctx = canvas.getContext('2d');
+  ctx.drawImage(img, 0, 0);
+  const wmImg = new Image();
+  await new Promise(r => { wmImg.onload = r; wmImg.src = selectedTpl.src; });
+  const w = canvas.width * (wmSize / 100);
+  const h = w * (wmImg.naturalHeight / wmImg.naturalWidth);
+  const x = canvas.width * wmPos.x - w/2;
+  const y = canvas.height * wmPos.y - h/2;
+  ctx.drawImage(wmImg, x, y, w, h);
+  canvas.toBlob(blob => {
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = 'cartibnea-marca.png';
+    a.click();
+  });
+}
+
+async function watermarkVideo() {
+  const vid = piece.el;
+  const canvas = document.createElement('canvas');
+  canvas.width = vid.videoWidth || 1280;
+  canvas.height = vid.videoHeight || 720;
+  const ctx = canvas.getContext('2d');
+  const wmImg = new Image();
+  await new Promise(r => { wmImg.onload = r; wmImg.src = selectedTpl.src; });
+  const stream = canvas.captureStream(30);
+  const rec = new MediaRecorder(stream, { mimeType: 'video/webm' });
+  const chunks = [];
+  rec.ondataavailable = e => chunks.push(e.data);
+  rec.onstop = () => {
+    const blob = new Blob(chunks, { type: 'video/webm' });
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = (piece.name || 'video') + '-cartibnea.webm';
+    a.click();
+  };
+  rec.start();
+  const dur = vid.duration || 10;
+  const start = Date.now();
+  function frame() {
+    if (Date.now() - start > dur * 1000) {
+      rec.stop();
+      return;
+    }
+    ctx.drawImage(vid, 0, 0, canvas.width, canvas.height);
+    const w = canvas.width * (wmSize / 100);
+    const h = w * (wmImg.naturalHeight / wmImg.naturalWidth);
+    const x = canvas.width * wmPos.x - w/2;
+    const y = canvas.height * wmPos.y - h/2;
+    ctx.drawImage(wmImg, x, y, w, h);
+    requestAnimationFrame(frame);
+  }
+  vid.currentTime = 0;
+  vid.play();
+  frame();
+}
+
+document.querySelectorAll('.tab').forEach(t => {
+  t.onclick = () => {
+    document.querySelectorAll('.tab').forEach(x => x.classList.remove('active'));
+    document.querySelectorAll('.page').forEach(x => x.classList.remove('active'));
+    t.classList.add('active');
+    document.getElementById(t.dataset.page).classList.add('active');
+  };
+});
+
+document.getElementById('fetchBtn').onclick = async () => {
+  const url = document.getElementById('videoUrl').value.trim();
+  const status = document.getElementById('dlStatus');
+  const qCont = document.getElementById('qualities');
+  qCont.innerHTML = '';
+  if (!url) return;
+  status.textContent = 'Buscando...';
+  if (url.match(/\.(mp4|webm|mov)(\?|$)/i)) {
+    status.textContent = 'Enlace directo detectado';
+    const item = document.createElement('div');
+    item.className = 'quality-item';
+    item.textContent = 'Descargar video';
+    item.onclick = () => downloadDirect(url);
+    qCont.appendChild(item);
+    return;
+  }
+  status.textContent = 'Este enlace no permite descarga directa desde el navegador. Pega un enlace directo al archivo de video (.mp4 / .webm) o sube el archivo en la pestaña Marca.';
+};
+
+async function downloadDirect(url) {
+  const status = document.getElementById('dlStatus');
+  status.textContent = 'Descargando...';
+  try {
+    const res = await fetch(url);
+    if (!res.ok) throw new Error();
+    const blob = await res.blob();
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = 'video-bajado.mp4';
+    a.click();
+    status.textContent = 'Descargado. Puedes pasarlo a Marca.';
+    const btn = document.createElement('button');
+    btn.className = 'btn';
+    btn.textContent = 'Usar en Marca';
+    btn.style.marginTop = '8px';
+    btn.onclick = () => {
+      loadVideo(URL.createObjectURL(blob), 'bajado');
+      document.querySelector('.tab[data-page="marca"]').click();
+    };
+    status.appendChild(btn);
+  } catch (e) {
+    status.textContent = 'No se pudo descargar el video. El sitio no lo permite o el enlace no es directo.';
+  }
+}
+
+loadTemplates();
+initPos();
+</script>
+</body>
+</html>
